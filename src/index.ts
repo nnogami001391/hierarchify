@@ -1,1 +1,1 @@
-console.log("shit, TypeScript!");
+console.log("hellp, TypeScript!");
