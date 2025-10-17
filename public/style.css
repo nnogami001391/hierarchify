@@ -1,3 +1,8 @@
 .node {
   margin-left: calc(var(--depth) * 20px);
 }
+
+/* 幅を仮で設定 */
+.node-text {
+  width: 300px;
+}
