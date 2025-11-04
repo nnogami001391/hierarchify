@@ -1,7 +1,6 @@
 import { greet } from "./app";
 import { createButtonWithClickEvent } from "./button_event";
 import { NodeManager } from "./domain/NodeManager";
-// import { NodeInfo } from "./models/NodeInfo";
 
 const message = greet("Webpack TypeScript App");
 console.log(message);

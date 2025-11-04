@@ -22,6 +22,10 @@ export class NodeManager {
     return this.nodeArray;
   }
 
+  setNodeArray(array: Array<NodeInfo>) {
+    this.nodeArray = array;
+  }
+
   getRootNode(): NodeInfo {
     if (this.nodeArray[0] == undefined) {
       let id: number = generateId(); // TODO DBチェックする
@@ -70,20 +74,74 @@ export class NodeManager {
       updateTime: Date.now(),
     };
   }
- 
-  createNode(parentNode: NodeInfo | null, parentElement: HTMLElement, text: string = "") {
 
+  // idを指定しそのNodeIndoとそれを親に持つNodeInfoを削除する
+  deleteNodeInfo(id: number) {
+    let nodeArray = this.getNodeArray();
+    let deleteTargetArray: Array<NodeInfo> = [];
+
+    // 引数のidを持つNodeInfoを削除対象として取得
+    let target = nodeArray.find((nodeArray) => (nodeArray.id = id));
+    if (target != undefined) {
+      deleteTargetArray.push(target);
+    }
+  }
+
+  // 指定したidの子孫のNodeInfoを取得
+  getDescendants(
+    targetId: number,
+    nodeArray: Array<NodeInfo>
+  ): Array<NodeInfo> {
+    const deleteTargetNodeArray: Array<NodeInfo> = [];
+    const childCheckNodeArray: Array<NodeInfo> = [];
+
+    // 引数のidを持つNodeInfoを削除対象として取得
+    let currentTargetId: number = targetId;
+    let target = nodeArray.find(
+      (nodeArray) => nodeArray.id === currentTargetId
+    );
+
+    //
+    while (target != undefined) {
+      // 対象のidを要削除として配列に追加
+      deleteTargetNodeArray.push(target);
+
+      // 親チェック対象配列に追加
+      const childCheckTargetArray = nodeArray.filter(
+        (node: NodeInfo) => node.parentId === currentTargetId
+      );
+      childCheckNodeArray.push(...childCheckTargetArray);
+
+      target = childCheckNodeArray.shift();
+      if (target != undefined && target.id != undefined) {
+        currentTargetId = target.id;
+      }
+    }
+    return deleteTargetNodeArray;
+  }
+
+  // sourceArrayとelementsToRemoveで重複する内容をsourceArrayから除外
+  removeDuplicates(sourceArray: any[], elementsToRemove: any[]): any[] {
+    const setToRemove = new Set(elementsToRemove);
+    return sourceArray.filter((item) => !setToRemove.has(item));
+  }
+
+  createNode(
+    parentNode: NodeInfo | null,
+    parentElement: HTMLElement,
+    text: string = ""
+  ) {
     let newNode: NodeInfo;
     if (parentNode == undefined) {
-        // Rootの場合
-        newNode = this.getRootNode();
+      // Rootの場合
+      newNode = this.getRootNode();
     } else {
-        // Rootでない場合
-        newNode = this.addNodeChild(
-            this.getNodeArray()[0].id, // Rootid
-            parentNode.id, // parentId
-            parentNode.depth + 1
-        );
+      // Rootでない場合
+      newNode = this.addNodeChild(
+        this.getNodeArray()[0].id, // Rootid
+        parentNode.id, // parentId
+        parentNode.depth + 1
+      );
     }
 
     const template = document.getElementById(
@@ -92,41 +150,54 @@ export class NodeManager {
     const nodeFragment = template.content.cloneNode(true) as DocumentFragment;
     const nodeElement = nodeFragment.firstElementChild as HTMLElement;
 
+    // depthプロパティの設定
     nodeElement.style.setProperty("--depth", newNode.depth.toString());
-    nodeElement.classList.add("node");
 
-    const nodeText = nodeElement.querySelector(".node-text");
-    if (nodeText instanceof HTMLInputElement) {
-      nodeText.value = text;
+    // Rootでない場合は親Nodeに対してマージンをつける
+    if (newNode.depth == 0) {
+      nodeElement.classList.add("node-root");
     } else {
-      console.error("node-text element not found");
+      nodeElement.classList.add("node");
     }
-
     // idをエレメントに設定
     if (newNode.id != undefined) {
-        nodeElement.id = newNode.id.toString(); 
+      nodeElement.id = newNode.id.toString();
     } else {
       console.error("newNode.id == undefined");
     }
 
-// deleteButton
+    // textareaに文字列を挿入
+    const nodeText = nodeElement.querySelector(".node-text");
+    if (nodeText instanceof HTMLInputElement) {
+      // nodeText.value = text;
+      nodeText.value = nodeElement.id;
+    } else {
+      console.error("node-text element not found");
+    }
+
+    // deleteButton
     const deleteButton = nodeElement.querySelector(".delete-node");
     if (deleteButton instanceof HTMLButtonElement) {
       deleteButton.addEventListener("click", () => {
+        // 指定したID及びその子孫のノードをArrayから削除するため、削除対象を選別
+        if (newNode.parentId != undefined) {
+          if (newNode.id != undefined) {
+            const deleteTargetNodeInfoArray = this.getDescendants(
+              newNode.id,
+              this.getNodeArray()
+            );
 
-        // 指定したIDの子ノードをArrayから削除
-        // debug s
-        if(newNode.parentId != undefined) {
-        //   const targetElement = document.getElementById(.toString());
-          console.log("newNode.parentId : ");
-          console.log(newNode.parentId);
-          const targetElement = document.getElementById(newNode.parentId.toString());
-          console.log(targetElement);
+            // 選別されたIDのNodeをNodeArrayから削除
+            const duplicates = this.removeDuplicates(
+              this.getNodeArray(),
+              deleteTargetNodeInfoArray
+            );
+            this.setNodeArray(duplicates);
+
+            // 指定したIDの子ノードエレメントを削除
+            nodeElement.remove();
+          }
         }
-        // debug e
-
-        // 指定したIDの子ノードエレメントを削除
-        nodeElement.remove();
       });
     } else {
       console.error("delete-node button not found");
@@ -136,20 +207,13 @@ export class NodeManager {
     const addChildButton = nodeElement.querySelector(".add-child");
     if (addChildButton instanceof HTMLButtonElement) {
       addChildButton.addEventListener("click", () => {
-
         if (newNode != undefined && newNode.id != undefined) {
-          const currentElement = document.getElementById(
-            nodeElement.id
-          );
+          const currentElement = document.getElementById(nodeElement.id);
 
           if (currentElement instanceof HTMLElement) {
-            this.createNode(
-              newNode,
-              currentElement,
-              text
-            );
+            this.createNode(newNode, currentElement, text);
           } else {
-            console.error("error : currentElement is not HTMLElement");            
+            console.error("error : currentElement is not HTMLElement");
           }
         } else if (newNode == undefined) {
           console.error("error : childNode == undefined");

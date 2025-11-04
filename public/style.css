@@ -1,5 +1,9 @@
 .node {
-  margin-left: calc(var(--depth) * 20px);
+  margin-left: 20px;
+}
+
+.node-root {
+  margin-left: 0px;
 }
 
 /* 幅を仮で設定 */
