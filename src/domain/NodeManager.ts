@@ -169,8 +169,12 @@ export class NodeManager {
     // textareaに文字列を挿入
     const nodeText = nodeElement.querySelector(".node-text");
     if (nodeText instanceof HTMLInputElement) {
-      // nodeText.value = text;
-      nodeText.value = nodeElement.id;
+      // FIXME debug s
+      // nodeText.value = text;// 本来の処理
+      // 仮の処理
+      nodeText.value = 'currentId: ' + nodeElement.id + ', parentId:' + parentNode?.id;
+
+      // FIXME debug e
     } else {
       console.error("node-text element not found");
     }
