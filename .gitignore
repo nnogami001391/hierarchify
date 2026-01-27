@@ -1,0 +1,7 @@
+# TypeScript
+*.tsbuildinfo
+
+# Node + Webpack + TypeScript
+node_modules/
+dist/
+public/bundle.js

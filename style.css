@@ -1,0 +1,12 @@
+.node {
+  margin-left: 20px;
+}
+
+.node-root {
+  margin-left: 0px;
+}
+
+/* 幅を仮で設定 */
+.node-text {
+  width: 300px;
+}
