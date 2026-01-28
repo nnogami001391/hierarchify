@@ -169,12 +169,33 @@ export class NodeManager {
     // textareaに文字列を挿入
     const nodeText = nodeElement.querySelector(".node-text");
     if (nodeText instanceof HTMLInputElement) {
+      // TODO 値の入力
+
       // FIXME debug s
       // nodeText.value = text;// 本来の処理
       // 仮の処理
       nodeText.value = 'currentId: ' + nodeElement.id + ', parentId:' + parentNode?.id;
 
       // FIXME debug e
+
+      // 入力フォーム更新時の処理
+      nodeText.addEventListener('blur', (event) => {
+        const target = event.target as HTMLInputElement;
+        // 変更前の値と変更後の値を比較し、異なっている場合はArrayとDBを更新する
+
+        // 変更後の文字列を取得
+        const newText = target.value;
+
+        // 変更前の文字列を取得
+        const foundNode = this.nodeArray.find(node => node.id === Number(nodeElement.id));
+        // console.log("### nodeText.value: " + nodeText.value); // 変更前のLog
+        if (foundNode != undefined && foundNode.text != newText) {
+          // NodeArrayを更新
+          foundNode.text = newText;
+
+          // TODO DBへ保存
+        }
+      });
     } else {
       console.error("node-text element not found");
     }
